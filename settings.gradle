@@ -1,0 +1,13 @@
+/**
+ * spider-consumer-demo
+ *
+ * spider-framework가 GitHub Packages에 배포한 모듈을 외부 소비자 입장에서 사용해보는 예제 프로젝트이다.
+ * spider-framework 빌드 트리와 분리되어 있으므로, spider-bom과 spider-core 의존성은
+ * 반드시 GitHub Packages를 거쳐 해석된다.
+ *
+ * 자격증명 설정 방법과 의존성 적용 방식에 대한 자세한 설명은 build.gradle의 상단 주석을 참조한다.
+ *
+ * @author 황지연
+ */
+
+rootProject.name = 'spider-consumer-demo'

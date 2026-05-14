@@ -1,0 +1,83 @@
+/**
+ * spider-consumer-demo 빌드 스크립트
+ *
+ * GitHub Packages에 배포된 spider-framework 모듈을 의존성으로 가져와
+ * 빌드와 실행이 정상적으로 이루어지는지 검증하기 위한 예제 애플리케이션이다.
+ *
+ * ─────────────────────────────────────────────────────────────────────
+ * 1. 의존성 가져오는 방식
+ * ─────────────────────────────────────────────────────────────────────
+ *  - repositories에 GitHub Packages Maven 레포지토리를 등록한다.
+ *    URL은 https://maven.pkg.github.com/<org-or-user>/<repo> 형식이다.
+ *  - spider-bom을 platform 의존성으로 가져와 spider-framework 관련 라이브러리의
+ *    버전을 중앙 관리한다(BOM 패턴).
+ *  - 개별 라이브러리(spider-core 등)는 버전을 명시하지 않고 BOM이 정한 버전을 따른다.
+ *
+ *  새로운 spider-framework 버전이 배포되면 gradle.properties의 spiderVersion 한 줄만
+ *  올리면 모든 spider-framework 모듈이 동일 버전으로 갱신된다(lockstep).
+ *
+ * @author 황지연
+ */
+
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version "${springBootVersion}"
+    id 'io.spring.dependency-management' version '1.1.6'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+repositories {
+    /**
+     * 외부 일반 의존성(Spring Boot 등)은 mavenCentral에서 받는다.
+     */
+    mavenCentral()
+
+    /**
+     * spider-framework 모듈은 GitHub Packages에서 받는다.
+     * credentials 블록은 위 주석의 우선순위로 사용자명/PAT을 해석한다.
+     * 두 값 모두 비어 있어도 설정 단계는 실패하지 않으며, 실제 인증은 task 실행 시점에 수행된다.
+     */
+    maven {
+        name = 'GitHubPackages'
+        url  = uri('https://maven.pkg.github.com/spider-organization/spider-framework')
+        credentials {
+            username = providers.gradleProperty('gpr.user')
+                    .orElse(providers.environmentVariable('GITHUB_ACTOR'))
+                    .getOrElse('')
+            password = providers.gradleProperty('gpr.key')
+                    .orElse(providers.environmentVariable('GITHUB_TOKEN'))
+                    .getOrElse('')
+        }
+    }
+}
+
+dependencies {
+    /**
+     * spider-bom을 platform 의존성으로 적용해 spider-framework 관련 라이브러리의
+     * 버전을 BOM에 위임한다. 이후 spider-* 모듈은 버전 표기를 생략한다.
+     */
+    implementation platform("com.spiderframework:spider-bom:${spiderVersion}")
+
+    /**
+     * spider-core: BOM이 결정한 버전이 자동으로 적용된다.
+     * 추가 spider-* 모듈을 사용할 때도 동일한 방식으로 버전 없이 선언하면 된다.
+     */
+    implementation 'com.spiderframework:spider-core'
+
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
